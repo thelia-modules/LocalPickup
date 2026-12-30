@@ -41,14 +41,22 @@ class APIListener implements EventSubscriberInterface
             ? $request->getSession()->getLang()->getLocale()
             : (\Thelia\Model\LangQuery::create()->findOneByByDefault(true)?->getLocale() ?? 'en_US');
 
-        $postage = LocalPickup::getConfigValue(LocalPickup::PRICE_VAR_NAME, 0);
+        $postage = (float) LocalPickup::getConfigValue(LocalPickup::PRICE_VAR_NAME, 0);
+        $postageTax = 0.0;
+        $country = $deliveryModuleOptionEvent->getCountry() ?? $deliveryModuleOptionEvent->getAddress()?->getCountry();
+
+        // The same figures as LocalPickup::getPostage(), which the order is charged.
+        if (null !== $country) {
+            $orderPostage = (new LocalPickup())->buildOrderPostage($postage, $country, $locale);
+            $postage = (float) $orderPostage->getAmount();
+            $postageTax = (float) $orderPostage->getAmountTax();
+        }
+
         $commentary = LocalPickup::getConfigValue(
             LocalPickup::DESCRIPTION_VAR_NAME,
             '',
             $locale
         );
-
-        $postageTax = 0;
 
         $minimumDeliveryDate = '';
         $maximumDeliveryDate = '';
@@ -70,9 +78,9 @@ class APIListener implements EventSubscriberInterface
             ->setImage($imageId)
             ->setMinimumDeliveryDate($minimumDeliveryDate)
             ->setMaximumDeliveryDate($maximumDeliveryDate)
-            ->setPostage($postage + $postageTax)
+            ->setPostage($postage)
             ->setPostageTax($postageTax)
-            ->setPostageUntaxed($postage);
+            ->setPostageUntaxed($postage - $postageTax);
 
         // Pre-5.3.x compatibility
         if (method_exists($deliveryModuleOption, 'setDescription')) {

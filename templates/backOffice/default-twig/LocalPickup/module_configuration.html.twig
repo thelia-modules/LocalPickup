@@ -5,13 +5,15 @@
 {% endif %}
 
 <div class="card">
-    <div class="card-header">
+    <div class="card-header d-flex justify-content-between align-items-center">
         <h5 class="card-title mb-0">{{ 'Configure local pickup'|trans({}, 'localpickup.bo.default') }}</h5>
+        {% if edit_language_id %}{{ component('BoLanguageSwitcher', { currentLanguageId: edit_language_id }) }}{% endif %}
     </div>
     <div class="card-body">
         {{ form_start(form, {action: path('localpickup.configure'), method: 'POST'}) }}
 
             {{ form_errors(form) }}
+            {% if edit_language_id %}<input type="hidden" name="edit_language_id" value="{{ edit_language_id }}">{% endif %}
 
             <div class="row">
                 <div class="col-md-6 mb-3">

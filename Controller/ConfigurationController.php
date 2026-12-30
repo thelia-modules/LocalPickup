@@ -73,6 +73,12 @@ class ConfigurationController extends BaseAdminController
             );
         }
 
-        return new RedirectResponse(URL::getInstance()->absoluteUrl('/admin/module/LocalPickup'));
+        // Back to the language that was being edited, when the page named one.
+        $languageId = $this->getRequest()->request->get('edit_language_id');
+
+        return new RedirectResponse(URL::getInstance()->absoluteUrl(
+            '/admin/module/LocalPickup',
+            null === $languageId ? [] : ['edit_language_id' => (int) $languageId]
+        ));
     }
 }

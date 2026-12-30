@@ -26,6 +26,8 @@ use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Form\TheliaFormFactory;
 use Thelia\Core\Hook\BaseHook;
 use Thelia\Core\Template\Parser\ParserResolver;
+use Thelia\Model\Lang;
+use Thelia\Model\LangQuery;
 
 /**
  * Class HookManager.
@@ -59,10 +61,8 @@ class HookManager extends BaseHook
 
     public function onModuleConfiguration(HookRenderEvent $event): void
     {
-        $request = $this->getRequest();
-        $locale = (null !== $request && $request->hasSession())
-            ? $request->getSession()->getAdminEditionLang()->getLocale()
-            : (\Thelia\Model\LangQuery::create()->findOneByByDefault(true)?->getLocale() ?? 'en_US');
+        $language = $this->getEditedLanguage();
+        $locale = $language?->getLocale() ?? 'en_US';
 
         $form = $this->formFactory->createForm(ConfigurationForm::getName(), data: [
             'price' => (float) LocalPickup::getConfigValue(LocalPickup::PRICE_VAR_NAME, 0),
@@ -76,9 +76,26 @@ class HookManager extends BaseHook
         $event->add(
             $this->render(
                 'LocalPickup/module_configuration.html.twig',
-                ['form' => $form->getView()]
+                ['form' => $form->getView(), 'edit_language_id' => $language?->getId()]
             )
         );
+    }
+
+    /**
+     * The language ConfigurationController saves the texts in: the one asked for, the one of the interface otherwise.
+     */
+    private function getEditedLanguage(): ?Lang
+    {
+        $request = $this->getRequest();
+        $languageId = $request?->query->get('edit_language_id');
+
+        if (null !== $languageId && null !== $language = LangQuery::create()->findOneById($languageId)) {
+            return $language;
+        }
+
+        return (null !== $request && $request->hasSession())
+            ? $request->getSession()->getAdminLang()
+            : LangQuery::create()->findOneByByDefault(true);
     }
 
     public function onOrderInvoiceDeliveryAddress(HookRenderEvent $event): void
